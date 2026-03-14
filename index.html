@@ -1,0 +1,541 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>NeoClassic Chess Arena</title>
+  <style>
+    :root {
+      --bg: #070a16;
+      --card: #0f1530;
+      --card-soft: #151e41;
+      --accent: #4cf0ff;
+      --accent-2: #9f7bff;
+      --text: #e8edff;
+      --muted: #9ca7d7;
+      --success: #63ffa5;
+      --danger: #ff6f91;
+      --board-light: #e7ecff;
+      --board-dark: #2c3f7d;
+      --gold: #ffd369;
+      font-family: "Inter", "Segoe UI", Roboto, sans-serif;
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      background: radial-gradient(circle at 15% 5%, #1a2262 0%, var(--bg) 42%), var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+    }
+
+    .topbar {
+      position: sticky;
+      top: 0;
+      z-index: 50;
+      background: rgba(7, 10, 22, 0.9);
+      border-bottom: 1px solid rgba(76, 240, 255, 0.25);
+      backdrop-filter: blur(8px);
+    }
+
+    .topbar-inner {
+      max-width: 1200px;
+      margin: 0 auto;
+      padding: 14px 20px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 20px;
+    }
+
+    .logo { font-weight: 800; letter-spacing: 0.6px; }
+    .logo span { color: var(--accent); }
+
+    .nav {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    .nav button {
+      color: var(--text);
+      background: transparent;
+      border: 1px solid rgba(156, 167, 215, 0.3);
+      border-radius: 999px;
+      padding: 8px 14px;
+      cursor: pointer;
+      transition: all 0.2s;
+      font-weight: 600;
+    }
+
+    .nav button.active, .nav button:hover {
+      border-color: var(--accent);
+      box-shadow: 0 0 0 1px rgba(76, 240, 255, 0.35);
+      color: var(--accent);
+    }
+
+    .container {
+      max-width: 1200px;
+      margin: 0 auto;
+      padding: 24px 20px 50px;
+    }
+
+    .hero {
+      margin-bottom: 20px;
+      padding: 18px 20px;
+      border: 1px solid rgba(159, 123, 255, 0.35);
+      border-radius: 18px;
+      background: linear-gradient(125deg, rgba(159, 123, 255, 0.15), rgba(76, 240, 255, 0.08));
+      display: flex;
+      gap: 12px;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+    }
+
+    .hero h1 { margin: 0; font-size: 1.4rem; }
+    .hero p { margin: 6px 0 0; color: var(--muted); }
+
+    .panel {
+      display: none;
+      gap: 18px;
+      grid-template-columns: minmax(280px, 1fr) minmax(280px, 350px);
+    }
+
+    .panel.active { display: grid; }
+
+    .card {
+      background: linear-gradient(180deg, rgba(255, 255, 255, 0.03), transparent), var(--card);
+      border: 1px solid rgba(156, 167, 215, 0.25);
+      border-radius: 18px;
+      padding: 16px;
+    }
+
+    h2, h3 { margin-top: 0; }
+
+    .board-wrap {
+      display: grid;
+      grid-template-columns: repeat(8, minmax(32px, 1fr));
+      width: min(100%, 640px);
+      aspect-ratio: 1 / 1;
+      border: 4px solid rgba(76, 240, 255, 0.3);
+      border-radius: 10px;
+      overflow: hidden;
+      margin-top: 10px;
+    }
+
+    .square {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: clamp(24px, 3vw, 40px);
+      user-select: none;
+      cursor: pointer;
+      position: relative;
+    }
+
+    .light { background: var(--board-light); color: #0d1633; }
+    .dark { background: var(--board-dark); color: #f4f7ff; }
+
+    .square.selected::after,
+    .square.legal::after {
+      content: "";
+      position: absolute;
+      border-radius: 50%;
+    }
+
+    .square.selected::after {
+      width: 82%;
+      height: 82%;
+      border: 3px solid var(--accent);
+    }
+
+    .square.legal::after {
+      width: 30%;
+      height: 30%;
+      background: rgba(76, 240, 255, 0.45);
+    }
+
+    .status {
+      margin-top: 12px;
+      color: var(--muted);
+      font-weight: 600;
+      min-height: 22px;
+    }
+
+    .btn {
+      border: 1px solid rgba(76, 240, 255, 0.5);
+      background: rgba(76, 240, 255, 0.1);
+      color: var(--text);
+      border-radius: 10px;
+      padding: 9px 12px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    .btn:hover { background: rgba(76, 240, 255, 0.2); }
+
+    .stack { display: grid; gap: 12px; }
+
+    .meta, .list {
+      display: grid;
+      gap: 10px;
+    }
+
+    .row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      padding: 10px;
+      background: var(--card-soft);
+      border-radius: 10px;
+      border: 1px solid rgba(156, 167, 215, 0.15);
+    }
+
+    .pill {
+      padding: 4px 8px;
+      border-radius: 999px;
+      font-size: 0.78rem;
+      font-weight: 700;
+      border: 1px solid rgba(156, 167, 215, 0.3);
+      color: var(--muted);
+    }
+
+    .highlight { color: var(--accent); }
+    .gold { color: var(--gold); }
+
+    .auth-grid {
+      display: grid;
+      gap: 10px;
+      grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+      margin-top: 12px;
+    }
+
+    .oauth {
+      border-radius: 10px;
+      padding: 10px;
+      border: 1px solid rgba(156, 167, 215, 0.3);
+      background: #101a38;
+      color: var(--text);
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    .oauth:hover { border-color: var(--accent); }
+
+    .grid-2 {
+      display: grid;
+      gap: 15px;
+      grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+    }
+
+    .rating {
+      font-weight: 800;
+      color: var(--success);
+    }
+
+    .tiny { color: var(--muted); font-size: 0.88rem; }
+
+    @media (max-width: 940px) {
+      .panel { grid-template-columns: 1fr; }
+    }
+  </style>
+</head>
+<body>
+  <header class="topbar">
+    <div class="topbar-inner">
+      <div class="logo">♟️ <span>NeoClassic</span> Chess Arena</div>
+      <nav class="nav" id="tabs">
+        <button data-tab="play" class="active">Play</button>
+        <button data-tab="multiplayer">Multiplayer</button>
+        <button data-tab="puzzles">Puzzles</button>
+        <button data-tab="ai">Play vs AI</button>
+        <button data-tab="profile">Profile</button>
+      </nav>
+    </div>
+  </header>
+
+  <main class="container">
+    <section class="hero">
+      <div>
+        <h1>Classic Strategy. Futuristic Arena.</h1>
+        <p>Compete globally by rating, master puzzle tiers, and challenge adaptive AI from Basic to Master.</p>
+      </div>
+      <span class="pill">Season 12 • Global Pro Circuit</span>
+    </section>
+
+    <section id="play" class="panel active">
+      <article class="card">
+        <h2>Live Chessboard</h2>
+        <p class="tiny">Click a piece, then click destination. Includes legal movement, checkmate/stalemate detection, and move history.</p>
+        <div id="board" class="board-wrap" aria-label="chess board"></div>
+        <div class="status" id="status"></div>
+        <button class="btn" id="resetGame">Reset Match</button>
+      </article>
+      <aside class="stack">
+        <div class="card">
+          <h3>Match Feed</h3>
+          <div id="moves" class="list"></div>
+        </div>
+        <div class="card">
+          <h3>Current Mode</h3>
+          <div class="meta">
+            <div class="row"><span>Ruleset</span><strong>FIDE Classic</strong></div>
+            <div class="row"><span>Time Control</span><strong>10+5 Rapid</strong></div>
+            <div class="row"><span>Board Theme</span><strong>NeoClassic Dark</strong></div>
+          </div>
+        </div>
+      </aside>
+    </section>
+
+    <section id="multiplayer" class="panel">
+      <article class="card">
+        <h2>Global Rating Matchmaking</h2>
+        <p class="tiny">Find opponents from all over the world with rating windows for fair, professional competition.</p>
+        <div class="grid-2" id="playersList"></div>
+      </article>
+      <aside class="stack">
+        <div class="card">
+          <h3>Queue Filters</h3>
+          <div class="row"><span>Preferred Range</span><span class="rating">±100 Elo</span></div>
+          <div class="row"><span>Server Regions</span><span>NA • EU • ASIA</span></div>
+          <div class="row"><span>Title Queue</span><span class="gold">Pro & Master</span></div>
+          <button class="btn" id="joinQueue">Join Global Queue</button>
+          <p class="status" id="queueStatus"></p>
+        </div>
+        <div class="card">
+          <h3>Top Global Ladder</h3>
+          <div class="list">
+            <div class="row"><span>#1 Novaeon (🇳🇴)</span><strong class="rating">2738</strong></div>
+            <div class="row"><span>#2 RookPulse (🇯🇵)</span><strong class="rating">2714</strong></div>
+            <div class="row"><span>#3 QueenSync (🇺🇸)</span><strong class="rating">2699</strong></div>
+          </div>
+        </div>
+      </aside>
+    </section>
+
+    <section id="puzzles" class="panel">
+      <article class="card">
+        <h2>Puzzle Academy</h2>
+        <p class="tiny">Progress through tactical levels designed for opening patterns, combinations, and mating nets.</p>
+        <div class="stack">
+          <div class="row"><span>Level 1 • Beginner Forks</span><span class="pill">1200+</span></div>
+          <div class="row"><span>Level 2 • Intermediate Pins</span><span class="pill">1600+</span></div>
+          <div class="row"><span>Level 3 • Advanced Sacrifices</span><span class="pill">2000+</span></div>
+          <div class="row"><span>Level 4 • Master Mates in 3</span><span class="pill">2300+</span></div>
+          <div class="row"><span>Level 5 • Elite Calculation Lab</span><span class="pill">2500+</span></div>
+        </div>
+      </article>
+      <aside class="stack">
+        <div class="card">
+          <h3>Your Puzzle Stats</h3>
+          <div class="row"><span>Current Rating</span><strong class="rating">1842</strong></div>
+          <div class="row"><span>Daily Streak</span><strong>14 days</strong></div>
+          <div class="row"><span>Accuracy</span><strong>87%</strong></div>
+          <button class="btn">Start Daily Challenge</button>
+        </div>
+      </aside>
+    </section>
+
+    <section id="ai" class="panel">
+      <article class="card">
+        <h2>Play with AI</h2>
+        <p class="tiny">Select an AI strength based on your training goal.</p>
+        <div class="stack" id="aiCards"></div>
+      </article>
+      <aside class="card">
+        <h3>AI Levels</h3>
+        <div class="list">
+          <div class="row"><span>Basic</span><span>Learning mode, slower tactical response</span></div>
+          <div class="row"><span>Medium</span><span>Balanced strategy + tactical checks</span></div>
+          <div class="row"><span>Master</span><span>Deep search + positional precision</span></div>
+        </div>
+      </aside>
+    </section>
+
+    <section id="profile" class="panel">
+      <article class="card">
+        <h2>Player Profile</h2>
+        <div class="grid-2">
+          <div class="row"><span>Username</span><strong>NeoKnight_77</strong></div>
+          <div class="row"><span>Classical Elo</span><strong class="rating">2126</strong></div>
+          <div class="row"><span>Rapid Elo</span><strong class="rating">2068</strong></div>
+          <div class="row"><span>Country</span><strong>India 🇮🇳</strong></div>
+          <div class="row"><span>Best Puzzle Tier</span><strong>Level 4</strong></div>
+          <div class="row"><span>Title</span><strong class="gold">Candidate Master</strong></div>
+        </div>
+      </article>
+      <aside class="card">
+        <h3>Sign up / Sign in</h3>
+        <p class="tiny">Create your profile instantly using your preferred platform.</p>
+        <div class="auth-grid">
+          <button class="oauth">Continue with Google</button>
+          <button class="oauth">Continue with Apple</button>
+          <button class="oauth">Continue with GitHub</button>
+        </div>
+      </aside>
+    </section>
+  </main>
+
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/chess.js/1.0.0/chess.min.js"></script>
+  <script>
+    const tabs = document.querySelectorAll('#tabs button');
+    const panels = document.querySelectorAll('.panel');
+    tabs.forEach((btn) => {
+      btn.addEventListener('click', () => {
+        tabs.forEach((b) => b.classList.remove('active'));
+        panels.forEach((p) => p.classList.remove('active'));
+        btn.classList.add('active');
+        document.getElementById(btn.dataset.tab).classList.add('active');
+      });
+    });
+
+    const game = new Chess();
+    const boardEl = document.getElementById('board');
+    const statusEl = document.getElementById('status');
+    const movesEl = document.getElementById('moves');
+    const pieceMap = {
+      p: '♟', r: '♜', n: '♞', b: '♝', q: '♛', k: '♚',
+      P: '♙', R: '♖', N: '♘', B: '♗', Q: '♕', K: '♔'
+    };
+
+    let selectedSquare = null;
+
+    function updateStatus() {
+      if (game.isCheckmate()) {
+        statusEl.textContent = `Checkmate! ${game.turn() === 'w' ? 'Black' : 'White'} wins.`;
+      } else if (game.isStalemate()) {
+        statusEl.textContent = 'Stalemate — draw.';
+      } else if (game.isDraw()) {
+        statusEl.textContent = 'Draw by rule.';
+      } else {
+        const turn = game.turn() === 'w' ? 'White' : 'Black';
+        statusEl.textContent = `${turn} to move${game.inCheck() ? ' — in check!' : ''}`;
+      }
+    }
+
+    function renderMoves() {
+      const history = game.history({ verbose: true });
+      movesEl.innerHTML = history.length
+        ? history.map((move, i) => `<div class="row"><span>${i + 1}. ${move.san}</span><span class="tiny">${move.from}→${move.to}</span></div>`).join('')
+        : '<div class="tiny">No moves yet. Start the match.</div>';
+    }
+
+    function renderBoard() {
+      const board = game.board();
+      boardEl.innerHTML = '';
+
+      board.forEach((row, rowIndex) => {
+        row.forEach((piece, colIndex) => {
+          const squareName = String.fromCharCode(97 + colIndex) + (8 - rowIndex);
+          const sq = document.createElement('button');
+          sq.className = `square ${(rowIndex + colIndex) % 2 ? 'dark' : 'light'}`;
+          sq.dataset.square = squareName;
+          sq.type = 'button';
+          sq.textContent = piece ? pieceMap[piece.color === 'w' ? piece.type.toUpperCase() : piece.type] : '';
+
+          sq.addEventListener('click', () => onSquareClick(squareName));
+          boardEl.appendChild(sq);
+        });
+      });
+      decorateLegalMoves();
+      updateStatus();
+      renderMoves();
+    }
+
+    function decorateLegalMoves() {
+      document.querySelectorAll('.square').forEach((s) => s.classList.remove('selected', 'legal'));
+      if (!selectedSquare) return;
+
+      const selectedEl = document.querySelector(`[data-square='${selectedSquare}']`);
+      if (selectedEl) selectedEl.classList.add('selected');
+
+      game.moves({ square: selectedSquare, verbose: true }).forEach((move) => {
+        const target = document.querySelector(`[data-square='${move.to}']`);
+        if (target) target.classList.add('legal');
+      });
+    }
+
+    function onSquareClick(square) {
+      if (!selectedSquare) {
+        const piece = game.get(square);
+        if (piece && piece.color === game.turn()) {
+          selectedSquare = square;
+          decorateLegalMoves();
+        }
+        return;
+      }
+
+      if (selectedSquare === square) {
+        selectedSquare = null;
+        decorateLegalMoves();
+        return;
+      }
+
+      const move = game.move({ from: selectedSquare, to: square, promotion: 'q' });
+      if (!move) {
+        const piece = game.get(square);
+        if (piece && piece.color === game.turn()) {
+          selectedSquare = square;
+        }
+      } else {
+        selectedSquare = null;
+      }
+
+      renderBoard();
+    }
+
+    document.getElementById('resetGame').addEventListener('click', () => {
+      game.reset();
+      selectedSquare = null;
+      renderBoard();
+    });
+
+    const proPool = [
+      { name: 'Aria Volt', country: '🇫🇷 France', rating: 2258, style: 'Positional Pro' },
+      { name: 'Kenji Nova', country: '🇯🇵 Japan', rating: 2322, style: 'Tactical Pro' },
+      { name: 'Liam Frost', country: '🇨🇦 Canada', rating: 2189, style: 'Rapid Expert' },
+      { name: 'Mira Rao', country: '🇮🇳 India', rating: 2296, style: 'Endgame Specialist' }
+    ];
+
+    const playersList = document.getElementById('playersList');
+    playersList.innerHTML = proPool.map((p) => `
+      <div class="card">
+        <h3>${p.name}</h3>
+        <p class="tiny">${p.country}</p>
+        <div class="row"><span>Rating</span><strong class="rating">${p.rating}</strong></div>
+        <div class="row"><span>Profile</span><span class="highlight">${p.style}</span></div>
+        <button class="btn">Challenge</button>
+      </div>
+    `).join('');
+
+    document.getElementById('joinQueue').addEventListener('click', () => {
+      const pick = proPool[Math.floor(Math.random() * proPool.length)];
+      document.getElementById('queueStatus').textContent = `Matched with ${pick.name} (${pick.rating}) in Global Pro Queue.`;
+    });
+
+    const aiProfiles = [
+      { level: 'Basic', elo: 900, desc: 'Great for learning core opening principles and board vision.' },
+      { level: 'Medium', elo: 1600, desc: 'Balanced AI with tactical awareness and stable middlegame plans.' },
+      { level: 'Master', elo: 2400, desc: 'High-precision engine style with deep calculation.' }
+    ];
+
+    document.getElementById('aiCards').innerHTML = aiProfiles.map((ai) => `
+      <div class="row">
+        <div>
+          <strong>${ai.level}</strong>
+          <div class="tiny">${ai.desc}</div>
+        </div>
+        <div>
+          <span class="pill">~${ai.elo} Elo</span>
+          <button class="btn" style="margin-left:8px">Play</button>
+        </div>
+      </div>
+    `).join('');
+
+    renderBoard();
+  </script>
+</body>
+</html>
